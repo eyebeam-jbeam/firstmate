@@ -302,7 +302,14 @@ $caller_trap"
       [ "$monitor_was_on" -eq 1 ] || set +m
       [ -z "$interrupted" ] || kill -"$interrupted" "$runner_pid" 2>/dev/null || true
       while :; do
-        if wait "$runner_pid"; then runner_rc=0; else runner_rc=$?; fi
+        # A reaped runner cannot be waited on again, so a successful wait ends
+        # the loop before a second wait can overwrite runner_rc.
+        if wait "$runner_pid"; then
+          runner_rc=0
+          break
+        else
+          runner_rc=$?
+        fi
         # A trap interrupts wait before the runner has finished its cleanup.
         kill -0 "$runner_pid" 2>/dev/null || break
       done

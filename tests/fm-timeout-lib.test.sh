@@ -583,6 +583,20 @@ test_run_timed_keeps_stdout_and_nonzero_status_when_a_function_shadows_timeout()
   pass "fm_run_timed keeps stdout and nonzero status when a function shadows timeout"
 }
 
+test_run_timed_perl_reports_the_command_status() {
+  local status rc
+  for status in 0 7; do
+    rc=0
+    PATH=$PERL_ONLY FM_TIMEOUT_MECHANISM_OVERRIDE=perl bash -c '
+      . "$1"
+      [ "$(fm_timeout_mechanism)" = perl ] || exit 99
+      fm_run_timed 10 bash -c "sleep 0.2; exit $2"
+    ' _ "$ROOT/bin/fm-timeout-lib.sh" "$status" || rc=$?
+    [ "$rc" = "$status" ] || fail "perl fm_run_timed reported $rc for a command exiting $status"
+  done
+  pass "perl fm_run_timed reports the command's own exit status"
+}
+
 test_run_timed_perl_interrupt_cleanup() {
   local signal target disposition
   for signal in INT HUP TERM timeout; do
@@ -1011,6 +1025,7 @@ test_run_timed_perl_timeout_ignores_wall_clock_changes() {
 
 test_run_timed_perl_interrupt_wins_during_timeout_cleanup
 test_run_timed_perl_timeout_ignores_wall_clock_changes
+test_run_timed_perl_reports_the_command_status
 test_run_timed_perl_interrupt_cleanup
 test_run_timed_perl_startup_interrupt_cleanup
 test_run_timed_perl_preserves_completion_and_caller_traps
